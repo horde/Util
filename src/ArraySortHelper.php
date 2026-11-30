@@ -38,7 +38,7 @@ class ArraySortHelper
      */
     public function compare(array $a, array $b): int
     {
-        return strcoll(HordeString::lower($a[$this->key], true, 'UTF-8'), HordeString::lower($b[$this->key], true, 'UTF-8'));
+        return Collation::compare(HordeString::lower($a[$this->key], true, 'UTF-8'), HordeString::lower($b[$this->key], true, 'UTF-8'));
     }
 
     /**
@@ -52,7 +52,7 @@ class ArraySortHelper
      */
     public function reverseCompare($a, $b): int
     {
-        return strcoll(HordeString::lower($b[$this->key], true, 'UTF-8'), HordeString::lower($a[$this->key], true, 'UTF-8'));
+        return Collation::compare(HordeString::lower($b[$this->key], true, 'UTF-8'), HordeString::lower($a[$this->key], true, 'UTF-8'));
     }
 
     /**
@@ -65,7 +65,7 @@ class ArraySortHelper
      */
     public function compareKeys($a, $b): int
     {
-        return strcoll(HordeString::lower($a, true, 'UTF-8'), HordeString::lower($b, true, 'UTF-8'));
+        return Collation::compare(HordeString::lower($a, true, 'UTF-8'), HordeString::lower($b, true, 'UTF-8'));
     }
 
     /**
@@ -78,6 +78,6 @@ class ArraySortHelper
      */
     public function reverseCompareKeys($a, $b): int
     {
-        return strcoll(HordeString::lower($b, true, 'UTF-8'), HordeString::lower($a, true, 'UTF-8'));
+        return Collation::compare(HordeString::lower($b, true, 'UTF-8'), HordeString::lower($a, true, 'UTF-8'));
     }
 }
