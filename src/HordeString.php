@@ -922,27 +922,11 @@ class HordeString
             return ctype_alpha($string);
         }
 
-        $charset = self::_mbstringCharset($charset);
-        $old_charset = mb_regex_encoding();
-
-        if ($charset != $old_charset) {
-            try {
-                mb_regex_encoding($charset);
-            } catch (ValueError $e) {
-                // Charset not supported by mb_regex, convert to UTF-8 and check
-                $utf8_string = self::convertCharset($string, $charset, 'UTF-8');
-                mb_regex_encoding('UTF-8');
-                $alpha = mb_ereg_match('^[[:alpha:]]+$', $utf8_string);
-                mb_regex_encoding($old_charset);
-                return $alpha;
-            }
-        }
-        $alpha = mb_ereg_match('^[[:alpha:]]+$', $string);
-        if ($charset != $old_charset) {
-            mb_regex_encoding($old_charset);
-        }
-
-        return $alpha;
+        /* preg_match() returns false on invalid UTF-8. */
+        return preg_match(
+            '/^\p{L}+\z/u',
+            self::convertCharset($string, $charset, 'UTF-8')
+        ) === 1;
     }
 
     /**

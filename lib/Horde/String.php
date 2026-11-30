@@ -919,18 +919,11 @@ class Horde_String
             return ctype_alpha($string);
         }
 
-        $charset = self::_mbstringCharset($charset);
-        $old_charset = mb_regex_encoding();
-
-        if ($charset != $old_charset) {
-            @mb_regex_encoding($charset);
-        }
-        $alpha = !@mb_ereg_match('[^[:alpha:]]', $string);
-        if ($charset != $old_charset) {
-            @mb_regex_encoding($old_charset);
-        }
-
-        return $alpha;
+        /* preg_match() returns false on invalid UTF-8 */
+        return preg_match(
+            '/\P{L}/u',
+            self::convertCharset($string, $charset, 'UTF-8')
+        ) === 0;
     }
 
     /**

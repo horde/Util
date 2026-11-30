@@ -872,6 +872,17 @@ class HordeStringTest extends TestCase
         $this->assertFalse(HordeString::isAlpha('abc def', 'UTF-8'));
     }
 
+    public function testIsAlphaMultibyte()
+    {
+        $this->assertTrue(HordeString::isAlpha('Ünïcödé', 'UTF-8'));
+        $this->assertTrue(HordeString::isAlpha("\xFC\xE4", 'ISO-8859-1'));
+        $this->assertFalse(HordeString::isAlpha("\xFF\xFE", 'UTF-8'));
+        $this->assertFalse(HordeString::isAlpha("abc\n", 'UTF-8'));
+        $this->assertFalse(HordeString::isAlpha('', 'UTF-8'));
+        $this->assertTrue(HordeString::isUpper('ÄÖÜ', 'UTF-8'));
+        $this->assertFalse(HordeString::isUpper('Äöü', 'UTF-8'));
+    }
+
     public function testTruncate()
     {
         // Test basic truncation
