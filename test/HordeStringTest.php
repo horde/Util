@@ -2,6 +2,7 @@
 
 /**
  * @author     Jan Schneider <jan@horde.org>
+ * @author     Torben Dannhauer <torben@dannhauer.de>
  * @license    http://www.horde.org/licenses/lgpl21 LGPL 2.1
  * @category   Horde
  * @package    Util
@@ -794,6 +795,68 @@ class HordeStringTest extends TestCase
             // Truncated 4-byte sequence (missing 3 bytes)
             ["\xf0"],
         ];
+    }
+
+    public function testConvertCharsetKeepsIconvResultWhenErrorGetLastIsStale()
+    {
+        // iconv transliterates Š to S. mbstring yields "?" and UConverter
+        // yields a substitute byte, so a discarded iconv result is visible.
+        set_error_handler(static function () {
+            return false;
+        });
+        @trigger_error('stale warning', E_USER_WARNING);
+        restore_error_handler();
+        $this->assertNotNull(error_get_last());
+
+        $warnings = [];
+        set_error_handler(static function (int $errno, string $errstr) use (&$warnings): bool {
+            $warnings[] = $errstr;
+            return true;
+        });
+        try {
+            $out = HordeString::convertCharset('Š', 'UTF-8', 'us-ascii');
+        } finally {
+            restore_error_handler();
+        }
+
+        $this->assertSame('S', $out);
+        $this->assertSame([], $warnings);
+    }
+
+    public function testConvertCharsetWindows1250()
+    {
+        $warnings = [];
+        set_error_handler(static function (int $errno, string $errstr) use (&$warnings): bool {
+            $warnings[] = $errstr;
+            return true;
+        });
+        try {
+            $out = HordeString::convertCharset("\x8A", 'windows-1250', 'UTF-8');
+        } finally {
+            restore_error_handler();
+        }
+
+        $this->assertSame('Š', $out);
+        $this->assertSame([], $warnings);
+    }
+
+    public function testConvertCharsetUnknownCharsetStillFailsAfterStaleError()
+    {
+        set_error_handler(static function () {
+            return false;
+        });
+        @trigger_error('stale warning', E_USER_WARNING);
+        restore_error_handler();
+
+        set_error_handler(static function () {
+            return true;
+        });
+        try {
+            $this->expectException(RuntimeException::class);
+            HordeString::convertCharset('abc', 'not-a-real-charset', 'UTF-8');
+        } finally {
+            restore_error_handler();
+        }
     }
 
     public function testConvertCharset()

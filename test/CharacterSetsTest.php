@@ -14,11 +14,13 @@ namespace Horde\Util\Test;
 use Horde\Util\CharacterSets;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
+use UConverter;
 
 /**
  * Tests for the CharacterSets class.
  *
  * @author   Ralf Lang <ralf.lang@ralf-lang.de>
+ * @author   Torben Dannhauer <torben@dannhauer.de>
  * @category Horde
  * @license  http://www.horde.org/licenses/lgpl21 LGPL 2.1
  * @package  Util
@@ -89,6 +91,62 @@ class CharacterSetsTest extends TestCase
     {
         $this->assertEquals('cp1252', CharacterSets::toUConverter('windows-1252'));
         $this->assertEquals('cp1252', CharacterSets::toUConverter('Windows-1252'));
+    }
+
+    /**
+     * windows-125x names are ambiguous ICU aliases. cp125x is the name
+     * UConverter selects, and it does not emit a warning.
+     */
+    public function testToUConverterWindowsCodePages(): void
+    {
+        foreach (self::windowsCodePages() as [$alias, $canonical]) {
+            $this->assertEquals($canonical, CharacterSets::toUConverter($alias));
+            $this->assertEquals($canonical, CharacterSets::toUConverter(strtoupper($alias)));
+        }
+    }
+
+    public function testMappedWindowsCodePagesDoNotWarn(): void
+    {
+        if (!class_exists(UConverter::class)) {
+            $this->markTestSkipped('The intl extension is required.');
+        }
+
+        $warnings = [];
+        set_error_handler(static function (int $errno, string $errstr) use (&$warnings): bool {
+            $warnings[] = $errstr;
+            return true;
+        });
+        try {
+            foreach (self::windowsCodePages() as [$alias]) {
+                $converter = new UConverter('UTF-8', CharacterSets::toUConverter($alias));
+                $this->assertSame('A', $converter->convert('A'));
+            }
+            // 0x8A is Š in windows-1250. The mapped name must keep that.
+            $centralEuropean = new UConverter('UTF-8', CharacterSets::toUConverter('windows-1250'));
+            $this->assertSame('Š', $centralEuropean->convert("\x8A"));
+        } finally {
+            restore_error_handler();
+        }
+
+        $this->assertSame([], $warnings);
+    }
+
+    /**
+     * @return array<int, array{0: string, 1: string}>
+     */
+    public static function windowsCodePages(): array
+    {
+        return [
+            ['windows-1250', 'cp1250'],
+            ['windows-1251', 'cp1251'],
+            ['windows-1252', 'cp1252'],
+            ['windows-1253', 'cp1253'],
+            ['windows-1254', 'cp1254'],
+            ['windows-1255', 'cp1255'],
+            ['windows-1256', 'cp1256'],
+            ['windows-1257', 'cp1257'],
+            ['windows-1258', 'cp1258'],
+        ];
     }
 
     public function testToUConverterTis620(): void
