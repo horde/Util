@@ -27,6 +27,7 @@ use UConverter;
  *       Stringable_Locale for locale-safe methods.
  *
  * @author   Jan Schneider <jan@horde.org>
+ * @author   Torben Dannhauer <torben@dannhauer.de>
  * @category Horde
  * @license  http://www.horde.org/licenses/lgpl21 LGPL 2.1
  * @package  Util
@@ -169,9 +170,8 @@ class HordeString
         /* Try iconv with transliteration. */
         if (Util::extensionExists('iconv')) {
             $attemptedMethods[] = 'iconv';
-            $out = @iconv($from, $to . '//TRANSLIT', $input);
-            $errmsg = error_get_last();
-            if (!$errmsg && $out !== false) {
+            $out = self::_convertCharsetIconv($input, $from, $to);
+            if ($out !== false) {
                 return $out;
             }
             $failureReasons[] = 'iconv failed or does not support charset';
@@ -230,6 +230,29 @@ class HordeString
         }
 
         throw new RuntimeException($message);
+    }
+
+    /**
+     * Convert a string with iconv transliteration.
+     *
+     * Horde's error handler returns false for @-silenced errors so that
+     * error_get_last() stays populated. A warning from earlier in the
+     * request must not be treated as an iconv failure.
+     *
+     * @param string $input  See self::convertCharset().
+     * @param string $from   See self::convertCharset().
+     * @param string $to     See self::convertCharset().
+     *
+     * @return string|false  The converted string, or false on error.
+     */
+    protected static function _convertCharsetIconv(string $input, string $from, string $to): string|false
+    {
+        error_clear_last();
+        $out = @iconv($from, $to . '//TRANSLIT', $input);
+        if (is_null(error_get_last()) && $out !== false) {
+            return $out;
+        }
+        return false;
     }
 
     /**
