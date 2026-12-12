@@ -24,7 +24,7 @@
     "time": "2026-07-01",
     "repositories": [],
     "require": {
-        "php": "^7.4 || ^8",
+        "php": "^8.2",
         "ext-dom": "*"
     },
     "require-dev": {
@@ -49,6 +49,9 @@
         }
     },
     "autoload-dev": {
+        "classmap": [
+            "test/Mock/"
+        ],
         "psr-4": {
             "Horde\\Util\\Test\\": "test/",
             "Horde\\Util\\Test\\Fixtures\\": "test/fixtures/"
