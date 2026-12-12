@@ -15,7 +15,9 @@ use PHPUnit\Framework\TestCase;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Horde\Util\HordeString;
+use ReflectionMethod;
 use RuntimeException;
+use UConverter;
 
 #[CoversClass(HordeString::class)]
 class HordeStringTest extends TestCase
@@ -821,6 +823,23 @@ class HordeStringTest extends TestCase
 
         $this->assertSame('S', $out);
         $this->assertSame([], $warnings);
+    }
+
+    public function testCreateUConverterResolvesAmbiguousName()
+    {
+        if (!class_exists(UConverter::class)) {
+            $this->markTestSkipped('The intl extension is required.');
+        }
+
+        // Bypasses the alias map: PHP 8.5+ throws, older versions warn.
+        $method = new ReflectionMethod(HordeString::class, '_createUConverter');
+        set_error_handler(static fn(): bool => true);
+        try {
+            $converter = $method->invoke(null, 'UTF-8', 'windows-1250');
+        } finally {
+            restore_error_handler();
+        }
+        $this->assertSame('Š', $converter->convert("\x8A"));
     }
 
     public function testConvertCharsetWindows1250()
