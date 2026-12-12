@@ -11,6 +11,7 @@ use Stringable as StringableInterface;
 use Error;
 use Horde_Imap_Client_Exception;
 use Horde_Imap_Client_Utf7imap;
+use IntlException;
 use PEAR_Error;
 use RuntimeException;
 use UConverter;
@@ -199,7 +200,7 @@ class HordeString
         if (class_exists('UConverter')) {
             $attemptedMethods[] = 'UConverter';
             try {
-                $conv = new UConverter(
+                $conv = self::_createUConverter(
                     CharacterSets::toUConverter($to),
                     CharacterSets::toUConverter($from)
                 );
@@ -230,6 +231,52 @@ class HordeString
         }
 
         throw new RuntimeException($message);
+    }
+
+    /**
+     * Create a UConverter, resolving ambiguous charset names.
+     *
+     * PHP 8.5+ throws an IntlException for an ambiguous name where earlier
+     * versions emit a warning and pick a converter. The exception message
+     * names the converter ICU would have used, so retry with that name.
+     *
+     * @param string $to    Target charset.
+     * @param string $from  Source charset.
+     *
+     * @return UConverter
+     * @throws Exception  If the charset is unknown or still ambiguous.
+     */
+    protected static function _createUConverter(string $to, string $from): UConverter
+    {
+        try {
+            return new UConverter($to, $from);
+        } catch (IntlException $e) {
+            $resolvedTo = self::_resolveUConverterName($to);
+            $resolvedFrom = self::_resolveUConverterName($from);
+            if ($resolvedTo === $to && $resolvedFrom === $from) {
+                throw $e;
+            }
+            return new UConverter($resolvedTo, $resolvedFrom);
+        }
+    }
+
+    /**
+     * Return the converter name ICU picks for an ambiguous charset name.
+     *
+     * @param string $name  Charset name.
+     *
+     * @return string  The resolved name, or $name if it is not ambiguous.
+     */
+    private static function _resolveUConverterName(string $name): string
+    {
+        try {
+            new UConverter('UTF-8', $name);
+        } catch (IntlException $e) {
+            if (preg_match('/Ambiguous encoding specified, using (\S+)/', $e->getMessage(), $m)) {
+                return $m[1];
+            }
+        }
+        return $name;
     }
 
     /**
