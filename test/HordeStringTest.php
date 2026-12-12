@@ -521,6 +521,11 @@ class HordeStringTest extends TestCase
 
     public function testSubstrWithUnsupportedCharset()
     {
+        if (!extension_loaded('intl')) {
+            // Without intl, iconv_substr() may return '' instead of failing.
+            $this->markTestSkipped('The intl extension is required.');
+        }
+
         // Test that substr throws exception for unsupported charsets
         // Updated after removing deprecated utf8_encode/utf8_decode
         $this->expectException(RuntimeException::class);

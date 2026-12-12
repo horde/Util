@@ -851,6 +851,10 @@ class StringTest extends TestCase
     #[DataProvider('posIntlProvider')]
     public function testPosIntl(string $haystack, string $needle, int $offset, string $charset, string $func, $expected): void
     {
+        if (!extension_loaded('intl')) {
+            $this->markTestSkipped('The intl extension is required.');
+        }
+
         $this->assertEquals(
             $expected,
             Horde_Util_Mock_String::testPosIntl($haystack, $needle, $offset, $charset, $func)
