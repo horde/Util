@@ -12,6 +12,7 @@ namespace Horde\Util\Test;
 
 use PHPUnit\Framework\TestCase;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Horde\Util\Domhtml;
 use Horde\Util\HordeString;
 use DOMElement;
@@ -209,5 +210,25 @@ class DomhtmlTest extends TestCase
             '/"text\/html; charset=utf-8"/',
             $dom->returnHtml(['metacharset' => true])
         );
+    }
+
+    #[DataProvider('rawTextProvider')]
+    public function testAttributeAngleBracketsAreEscaped($tag)
+    {
+        $dom = new Domhtml(
+            '<html><body><' . $tag . '><p title="<!--</' . $tag . '><img src=x onerror=alert(1)>-->">x</p></' . $tag . '></body></html>',
+            'UTF-8'
+        );
+
+        foreach ([$dom->returnHtml(), $dom->returnHtml(['metacharset' => true])] as $html) {
+            $this->assertStringNotContainsString('<img', $html);
+            $this->assertStringNotContainsString('--></' . $tag, $html);
+            $this->assertStringContainsString('&lt;!--&lt;/' . $tag . '&gt;', $html);
+        }
+    }
+
+    public static function rawTextProvider()
+    {
+        return [['noscript'], ['xmp'], ['noembed'], ['noframes']];
     }
 }

@@ -188,7 +188,7 @@ class Domhtml implements Iterator
             : $this->_origCharset;
 
         if (empty($opts['metacharset'])) {
-            $text = $this->dom->saveHTML();
+            $text = $this->_saveHtml();
         } else {
             /* Add placeholder for META tag. Can't add charset yet because DOM
              * extension will alter output if it exists. */
@@ -202,7 +202,7 @@ class Domhtml implements Iterator
             $text = str_replace(
                 'horde_dom_html_charset=""',
                 'content="text/html; charset=' . $charset . '"',
-                $this->dom->saveHTML()
+                $this->_saveHtml()
             );
 
             $head->removeChild($meta);
@@ -218,6 +218,38 @@ class Domhtml implements Iterator
         }
 
         return substr_replace($text, '', $pos, strlen($this->_xmlencoding));
+    }
+
+    /**
+     * Serializes the DOM as HTML, always escaping < and > in attribute
+     * values. libxml2 leaves them raw, which lets attribute values such as
+     * "<!--</noscript><img onerror=...>-->" break out of raw-text elements
+     * (noscript, xmp, noembed, noframes...) when reparsed by a browser.
+     *
+     * @return string  HTML text.
+     */
+    protected function _saveHtml()
+    {
+        $token = bin2hex(random_bytes(8));
+        $lt = 'hordelt' . $token;
+        $gt = 'hordegt' . $token;
+        $changed = [];
+
+        foreach ((new DOMXPath($this->dom))->query('//@*') as $attr) {
+            $value = $attr->value;
+            if (strpbrk($value, '<>') !== false) {
+                $changed[] = [$attr, $value];
+                $attr->value = str_replace(['<', '>'], [$lt, $gt], $value);
+            }
+        }
+
+        $text = $this->dom->saveHTML();
+
+        foreach ($changed as [$attr, $value]) {
+            $attr->value = $value;
+        }
+
+        return str_replace([$lt, $gt], ['&lt;', '&gt;'], $text);
     }
 
     /**
