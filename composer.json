@@ -21,17 +21,17 @@
             "role": "developer"
         }
     ],
-    "time": "2026-07-01",
+    "time": "2026-12-19",
     "repositories": [],
     "require": {
         "php": "^8.2",
         "ext-dom": "*"
     },
     "require-dev": {
-        "horde/imap_client": "^3 || dev-FRAMEWORK_6_0"
+        "horde/imap_client": "^3"
     },
     "suggest": {
-        "horde/imap_client": "^3 || dev-FRAMEWORK_6_0",
+        "horde/imap_client": "^3",
         "ext-ctype": "*",
         "ext-filter": "*",
         "ext-iconv": "*",
@@ -49,9 +49,6 @@
         }
     },
     "autoload-dev": {
-        "classmap": [
-            "test/Mock/"
-        ],
         "psr-4": {
             "Horde\\Util\\Test\\": "test/",
             "Horde\\Util\\Test\\Fixtures\\": "test/fixtures/"
@@ -64,7 +61,7 @@
     },
     "extra": {
         "branch-alias": {
-            "dev-FRAMEWORK_6_0": "3.x-dev"
+            "dev-FRAMEWORK_6_1": "3.x-dev"
         }
     }
 }
