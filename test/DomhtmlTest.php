@@ -210,4 +210,35 @@ class DomhtmlTest extends TestCase
             $dom->returnHtml(['metacharset' => true])
         );
     }
+
+    public function testBogusMetaCharset()
+    {
+        /* Some mailers put the whole Content-Type value into <meta charset>. */
+        $text = '<html><head><meta charset="text/html; charset=iso-8859-1"></head>'
+            . '<body><p>préparer à vendre</p></body></html>';
+        $expected = 'préparer à vendre';
+
+        $dom = new Domhtml($text, 'UTF-8');
+        $this->assertEquals('UTF-8', $dom->getCharset());
+        $this->assertEquals(
+            $expected,
+            html_entity_decode(trim(strip_tags($dom->returnBody())), ENT_QUOTES | ENT_HTML5, 'UTF-8')
+        );
+        $this->assertMatchesRegularExpression(
+            '/"text\/html; charset=utf-8"/i',
+            $dom->returnHtml(['charset' => 'UTF-8', 'metacharset' => true])
+        );
+
+        /* Test auto-detect. */
+        $dom = new Domhtml(HordeString::convertCharset($text, 'UTF-8', 'iso-8859-1'));
+        $this->assertEquals('iso-8859-1', $dom->getCharset());
+        $this->assertEquals(
+            $expected,
+            html_entity_decode(
+                HordeString::convertCharset(trim(strip_tags($dom->returnBody())), 'iso-8859-1', 'UTF-8'),
+                ENT_QUOTES | ENT_HTML5,
+                'UTF-8'
+            )
+        );
+    }
 }
