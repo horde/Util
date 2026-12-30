@@ -1,4 +1,14 @@
 ---
+3.0.3:
+  api: 3.0.3
+  state:
+    release: stable
+    api: stable
+  date: 2026-12-30
+  license:
+    identifier: LGPL-2.1-only
+    uri: https://spdx.org/licenses/LGPL-2.1-only.html
+  notes: 'fix: Backport Collation class'
 3.0.2:
   api: 3.0.2
   state:

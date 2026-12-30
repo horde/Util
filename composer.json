@@ -21,7 +21,7 @@
             "role": "developer"
         }
     ],
-    "time": "2026-12-15",
+    "time": "2026-12-30",
     "repositories": [],
     "require": {
         "php": "^8.1",
@@ -57,6 +57,11 @@
     "config": {
         "allow-plugins": {
             "horde/horde-installer-plugin": true
+        }
+    },
+    "extra": {
+        "branch-alias": {
+            "dev-FRAMEWORK_6_0": "3.x-dev"
         }
     }
 }
