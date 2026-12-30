@@ -260,6 +260,20 @@ class Horde_Domhtml implements Iterator
         } else {
             $this->dom->loadHTML($html);
         }
+
+        /* libxml copies <meta charset="..."> verbatim, so a bogus value such
+         * as "text/html; charset=iso-8859-1" becomes the document encoding
+         * and every later charset conversion fails. libxml can't decode with
+         * such a name either, so report the charset it really used: UTF-8 if
+         * the XML declaration was prepended, otherwise its iso-8859-1
+         * default. */
+        if ($this->dom->encoding
+            && !preg_match('/^[A-Za-z0-9._:+-]+$/', $this->dom->encoding)) {
+            $this->dom->encoding = ($this->_xmlencoding
+                                    && strpos($html, $this->_xmlencoding) === 0)
+                ? 'UTF-8'
+                : 'iso-8859-1';
+        }
     }
 
     /* Iterator methods. */
